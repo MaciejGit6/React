@@ -5,7 +5,7 @@ import { carDetails, flatDetails, searchCars, searchFlats, demoMode, cityCoordin
 import { formatDateTime, money, rentalDays, shortDate, nights } from './dates';
 import { useCarly } from './session';
 import type { CarOffer, Flat, Page } from './types';
-import { Button, Card, Chip, ErrorText, Field, Muted, Photo, Row, Screen, TextLink, Title, styles } from './ui';
+import { Button, Card, Chip, ErrorText, Field, Icon, Muted, Photo, Price, Row, Screen, TextLink, Title, palette, styles } from './ui';
 
 function useOffers<T>(load: ((signal: AbortSignal) => Promise<Page<T>>) | null, dependencies: unknown[]) {
   const [page, setPage] = useState<Page<T> | null>(null);
@@ -33,12 +33,12 @@ function Paging({ page, onSelect }: { page: Page<unknown>; onSelect: (index: num
   if (page.totalPages < 2) return null;
   return <Row>
     <View style={{ flex: 1 }}><Button secondary label="Previous" disabled={page.page === 0} onPress={() => onSelect(page.page - 1)} /></View>
-    <Text style={{ alignSelf: 'center', fontSize: 14 }}>{page.page + 1} / {page.totalPages}</Text>
+    <Text style={{ alignSelf: 'center', fontSize: 14, color: palette.ink }}>{page.page + 1} / {page.totalPages}</Text>
     <View style={{ flex: 1 }}><Button secondary label="Next" disabled={page.page + 1 >= page.totalPages} onPress={() => onSelect(page.page + 1)} /></View>
   </Row>;
 }
 function Loading({ loading, error, retry }: { loading: boolean; error: string; retry: () => void }) {
-  if (loading) return <ActivityIndicator size="large" color="#292929" style={{ margin: 24 }} />;
+  if (loading) return <ActivityIndicator size="large" color={palette.accent} style={{ margin: 24 }} />;
   if (error) return <><ErrorText>{error}</ErrorText><Button label="Try again" secondary onPress={retry} /></>;
   return null;
 }
@@ -71,21 +71,21 @@ export function CarsResults() {
   return <Screen>
     <Title>Cars in {carSearch.city}</Title>
     <Muted>{formatDateTime(carSearch.startDateTime)} – {formatDateTime(carSearch.endDateTime)} • {rentalDays(carSearch.startDateTime, carSearch.endDateTime)} days</Muted>
-    <Field placeholder="Search by make or model" value={q} onChangeText={(text) => { setQ(text); setPageNumber(0); }} />
+    <Field icon={<Icon name="search" color={palette.muted} size={19} />} placeholder="Search by make or model" value={q} onChangeText={(text) => { setQ(text); setPageNumber(0); }} />
     <Row>
-      <Chip label={brand ?? 'Any brand'} onPress={() => { const options = [undefined, 'Toyota', 'Volkswagen', 'Skoda']; setBrand(options[(options.indexOf(brand) + 1) % options.length]); setPageNumber(0); }} />
-      <Chip label={seats ? seats + '+ seats' : 'Any seats'} onPress={() => { setSeats(seats === undefined ? 4 : seats === 4 ? 5 : seats === 5 ? 7 : undefined); setPageNumber(0); }} />
-      {coords && <Chip label={radius ? radius + ' km' : 'Any distance'} onPress={() => { setRadius(radius === undefined ? 5 : radius === 5 ? 10 : radius === 10 ? 25 : undefined); if (radius === 25 && sort === 'distanceKm,asc') setSort('name,asc'); setPageNumber(0); }} />}
+      <Chip selected={!!brand} label={brand ?? 'Any brand'} onPress={() => { const options = [undefined, 'Toyota', 'Volkswagen', 'Skoda']; setBrand(options[(options.indexOf(brand) + 1) % options.length]); setPageNumber(0); }} />
+      <Chip selected={!!seats} label={seats ? seats + '+ seats' : 'Any seats'} onPress={() => { setSeats(seats === undefined ? 4 : seats === 4 ? 5 : seats === 5 ? 7 : undefined); setPageNumber(0); }} />
+      {coords && <Chip selected={!!radius} label={radius ? radius + ' km' : 'Any distance'} onPress={() => { setRadius(radius === undefined ? 5 : radius === 5 ? 10 : radius === 10 ? 25 : undefined); if (radius === 25 && sort === 'distanceKm,asc') setSort('name,asc'); setPageNumber(0); }} />}
     </Row>
     <TextLink label={(result.page ? result.page.totalElements + ' cars available  •  ' : '') + 'Sort: ' + ({ 'name,asc': 'name', 'totalPrice,asc': 'lowest price', 'totalPrice,desc': 'highest price', 'distanceKm,asc': 'distance' }[sort])}
       onPress={() => { setSort(sort === 'name,asc' ? 'totalPrice,asc' : sort === 'totalPrice,asc' ? 'totalPrice,desc' : sort === 'totalPrice,desc' && radius && coords ? 'distanceKm,asc' : 'name,asc'); setPageNumber(0); }} />
     <Loading {...result} />
     {result.page?.content.map((car) => <Card key={car.id} onPress={() => choose(car)}>
-      <Photo url={car.images[0]} />
+      <Photo offerId={car.id} url={car.images[0]} />
       <Text style={styles.subtitle}>{car.name}</Text>
       <Muted>{car.transmission === 'MANUAL' ? 'Manual' : 'Automatic'} • {car.seats} seats • {car.fuelType.toLowerCase()}</Muted>
       <Muted>{car.distanceKm === undefined ? car.address : car.distanceKm + ' km from search location'}</Muted>
-      <Text style={styles.strong}>{money(car.totalPrice)} total • {money(car.dailyPrice)}/day</Text>
+      <Price total={money(car.totalPrice)} unit={money(car.dailyPrice) + '/day'} />
     </Card>)}
     {result.page?.totalElements === 0 && <Empty clear={clear} />}
     {result.page && <Paging page={result.page} onSelect={setPageNumber} />}
@@ -114,9 +114,9 @@ export function FlatsResults() {
   return <Screen>
     <Title>Apartments in {flatSearch.city}</Title>
     <Muted>{shortDate(flatSearch.startDate)} – {shortDate(flatSearch.endDate)} • {nights(flatSearch.startDate, flatSearch.endDate)} nights • {flatSearch.guests} guests</Muted>
-    <Field placeholder="Search by name or area" value={name} onChangeText={setName} />
+    <Field icon={<Icon name="search" color={palette.muted} size={19} />} placeholder="Search by name or area" value={name} onChangeText={setName} />
     <Row>
-      <Chip label={rooms ? rooms + '+ bedroom' : 'Any rooms'} onPress={() => { setRooms(rooms === undefined ? 1 : rooms === 1 ? 2 : rooms === 2 ? 3 : undefined); setPageNumber(0); }} />
+      <Chip selected={!!rooms} label={rooms ? rooms + '+ bedroom' : 'Any rooms'} onPress={() => { setRooms(rooms === undefined ? 1 : rooms === 1 ? 2 : rooms === 2 ? 3 : undefined); setPageNumber(0); }} />
       <Chip label={flatSearch.guests + ' guests'} onPress={() => router.dismissTo('/apartments')} />
     </Row>
     <TextLink label={(result.page ? result.page.totalElements + ' apartments available  •  ' : '') + 'Sort: ' + (sort === 'pricePerNight,asc' ? 'lowest price' : 'highest price')}
@@ -124,11 +124,11 @@ export function FlatsResults() {
     {name.trim() && !demoMode && <Muted>Name and area filter applies to the current page.</Muted>}
     <Loading {...result} />
     {visible.map((flat) => <Card key={flat.id} onPress={() => choose(flat)}>
-      <Photo flat url={flat.images[0]} />
+      <Photo flat offerId={flat.id} url={flat.images[0]} />
       <Text style={styles.subtitle}>{flat.name}</Text>
       <Muted>{flat.rooms} bedroom{flat.rooms !== 1 ? 's' : ''} • {flat.maxGuests} guests</Muted>
       <Muted>{flat.address}</Muted>
-      <Text style={styles.strong}>{money(flat.totalPrice)} total • {money(flat.pricePerNight)}/night</Text>
+      <Price total={money(flat.totalPrice)} unit={money(flat.pricePerNight) + '/night'} />
     </Card>)}
     {result.page && visible.length === 0 && <Empty flat clear={clear} />}
     {result.page && <Paging page={result.page} onSelect={setPageNumber} />}
@@ -167,14 +167,14 @@ export function Details({ flat = false }: { flat?: boolean }) {
     <TextLink label={'‹  ' + (flat ? 'Apartments' : 'Cars') + ' in ' + matching.offer.city} onPress={() => router.dismissTo(flat ? '/apartments/results' : '/cars/results')} />
     <Loading loading={!offer && !error} error={error} retry={() => setAttempt((value) => value + 1)} />
     {offer && <>
-      <Photo flat={flat} big url={offer.images[0]} />
+      <Photo flat={flat} big offerId={offer.id} url={offer.images[0]} />
       <Text style={[styles.title, { marginTop: 8 }]}>{offer.name}</Text>
       <Muted>{'totalDays' in offer ? offer.transmission.toLowerCase() + ' • ' + offer.seats + ' seats' : offer.rooms + ' bedroom(s) • ' + offer.maxGuests + ' guests'}</Muted>
       <Text style={[styles.strong, { marginTop: 8 }]}>Included</Text>
       <Text style={styles.muted}>{offer.description}</Text>
       <Card><Muted>{flat ? 'Location' : 'Pick-up location'}</Muted><Text style={styles.body}>{offer.address}</Text></Card>
       <Card><Muted>{flat ? 'Stay dates' : 'Rental period'}</Muted><Text style={styles.body}>{matching.type === 'CAR' ? formatDateTime(matching.search.startDateTime) + ' – ' + formatDateTime(matching.search.endDateTime) : shortDate(matching.search.startDate) + ' – ' + shortDate(matching.search.endDate)}</Text></Card>
-      <Card><Muted>{'totalDays' in offer ? money(offer.dailyPrice) + ' × ' + offer.totalDays + ' days' : money(offer.pricePerNight) + ' × ' + offer.totalNights + ' nights'}</Muted><Text style={styles.strong}>Total for selected period: {money(offer.totalPrice)}</Text></Card>
+      <Card><Muted>{'totalDays' in offer ? money(offer.dailyPrice) + ' × ' + offer.totalDays + ' days' : money(offer.pricePerNight) + ' × ' + offer.totalNights + ' nights'}</Muted><Text style={styles.price}>{money(offer.totalPrice)}</Text><Muted>Total for selected period</Muted></Card>
       <Button label="Continue to booking" onPress={continueBooking} />
     </>}
   </Screen>;

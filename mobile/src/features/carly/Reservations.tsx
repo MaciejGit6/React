@@ -6,27 +6,32 @@ import { dateString, formatDateTime, money, shortDate } from './dates';
 import { useCarly } from './session';
 import { SignIn } from './SignIn';
 import type { BookingType, MyBooking, Page, Session } from './types';
-import { Button, Card, ErrorText, Muted, Row, Screen, TextLink, Title, styles } from './ui';
+import { Button, Card, ErrorText, Icon, Muted, Row, Screen, StatusPill, TextLink, Title, palette, styles } from './ui';
 
 function Status({ booking }: { booking: MyBooking }) {
   const status = bookingStatus(booking);
   const label = { CONFIRMED: 'Confirmed', CANCELLED: 'Cancelled', PENDING: 'Pending confirmation', FAILED: 'Failed', COMPLETED: 'Completed' }[status];
+  const verified = booking.type !== 'FLAT' || booking.statusVerified;
+  const tone = !verified || status === 'PENDING' ? 'warning' : status === 'CONFIRMED' ? 'success' : status === 'FAILED' ? 'danger' : 'neutral';
   return <>
-    <Text style={styles.strong}>{booking.type === 'FLAT' && !booking.statusVerified ? 'Last known: ' : ''}{label}</Text>
+    <StatusPill label={(verified ? '' : 'Last known: ') + label} tone={tone} />
     {booking.type === 'FLAT' && !booking.statusVerified && <ErrorText>Latest status could not be verified with Flatly.</ErrorText>}
   </>;
 }
 
 function BookingCard({ booking, onPress }: { booking: MyBooking; onPress?: () => void }) {
   return <Card onPress={onPress}>
-    <Muted>{booking.type === 'CAR' ? 'Car rental' : 'Apartment stay'}</Muted>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+      <Icon name={booking.type === 'CAR' ? 'car' : 'apartments'} size={19} color={palette.accent} />
+      <Muted>{booking.type === 'CAR' ? 'Car rental' : 'Apartment stay'}</Muted>
+    </View>
     <Text style={styles.subtitle}>{booking.itemName}</Text>
     <Muted>{booking.address}</Muted>
     <Text style={styles.body}>{booking.type === 'CAR'
       ? formatDateTime(booking.startDateTime) + ' – ' + formatDateTime(booking.endDateTime)
       : shortDate(booking.startDate) + ' – ' + shortDate(booking.endDate)}</Text>
     <Muted>{booking.type === 'CAR' ? booking.totalDays + ' days' : booking.totalNights + ' nights • ' + booking.guestsCount + ' guests'}</Muted>
-    <Text style={styles.strong}>{booking.totalPrice == null ? 'Final price pending' : money(booking.totalPrice)}</Text>
+    <Text style={styles.price}>{booking.totalPrice == null ? 'Final price pending' : money(booking.totalPrice)}</Text>
     <Status booking={booking} />
     {onPress && <Text style={styles.linkText}>View reservation ›</Text>}
   </Card>;
@@ -91,7 +96,7 @@ function ReservationsList({ session, canResume }: { session: Session; canResume:
       {logoutError ? <><ErrorText>{logoutError}</ErrorText><TextLink label="Clear local session" onPress={clearAuth} /></> : null}
     </Card>
     {canResume && <Button secondary label="Return to booking" onPress={() => router.dismissTo(draft?.type === 'FLAT' ? '/apartments/booking' : '/cars/booking')} />}
-    {loading && <ActivityIndicator size="large" color="#292929" />}
+    {loading && <ActivityIndicator size="large" color={palette.accent} />}
     <Failure error={error} retry={() => setAttempt((value) => value + 1)} />
     {page && <>
       {page.totalElements === 0 ? <Card><Text style={styles.subtitle}>No reservations yet</Text><Muted>Your reservations will appear here.</Muted></Card> : <>
@@ -144,6 +149,9 @@ export function BookingResult({ cancellation = false, type, id }: { cancellation
     }
   }
   return <Screen>
+    <View style={{ alignSelf: 'flex-start', borderRadius: 12, padding: 10, backgroundColor: confirmed ? palette.successBg : cancelled ? palette.grey : palette.warningBg }}>
+      <Icon name={confirmed ? 'check' : cancelled ? 'cancel' : 'info'} size={42} color={confirmed ? palette.success : cancelled ? palette.muted : palette.warning} />
+    </View>
     <Title>{cancelled ? 'Reservation cancelled' : confirmed ? 'Reservation confirmed!' : cancellation ? 'Cancellation status' : lastBooking.status === 'FAILED' ? 'Reservation failed' : 'Reservation status'}</Title>
     <Muted>{cancelled ? 'Your reservation has been cancelled.' : confirmed ? 'Your reservation is ready.' : cancellation ? 'Cancellation has not been confirmed. Check the latest reservation status.' : lastBooking.status === 'FAILED' ? 'No confirmed reservation was created.' : 'Check the latest status of your reservation.'}</Muted>
     <BookingCard booking={lastBooking} />
@@ -207,7 +215,7 @@ function ReservationDetailContent({ session, type, id, cancellation }: { session
       if (cancellation) router.dismissTo({ pathname: '/reservations-detail', params: { type, id } });
       else router.dismissTo('/reservations');
     }} />
-    {loading && <ActivityIndicator size="large" color="#292929" />}
+    {loading && <ActivityIndicator size="large" color={palette.accent} />}
     <Failure error={error} retry={() => setAttempt((value) => value + 1)} />
     {booking && <>
       <BookingCard booking={booking} />

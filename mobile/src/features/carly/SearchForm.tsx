@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { carDateTime, dateString, nights, parseDate } from './dates';
 import { DateTimeField } from './DateTimeField';
 import { cityCoordinates, cities } from './catalog';
 import { useCarly } from './session';
-import { Button, ErrorText, Field, Muted, Row, Screen, TextLink, Title, styles } from './ui';
+import { Button, Card, Chip, ErrorText, Field, Hero, Icon, Muted, Row, Screen, TextLink, Title, Wordmark, palette } from './ui';
 
 export function SearchForm({ flat = false }: { flat?: boolean }) {
   const { carForm, setCarForm, flatForm, setFlatForm, setCarSearch, setFlatSearch } = useCarly();
@@ -74,21 +74,27 @@ export function SearchForm({ flat = false }: { flat?: boolean }) {
     }
   }
   return <Screen>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Wordmark />
+      <TextLink label="My reservations" onPress={() => router.push('/reservations')} />
+    </View>
+    <Hero flat={flat} />
     <Title large>{flat ? 'Find your apartment' : 'Find your car'}</Title>
-    <View style={{ alignItems: 'flex-end' }}><TextLink label="My reservations" onPress={() => router.push('/reservations')} /></View>
-    <Field label={flat ? 'Destination' : 'Pick-up location'} placeholder="Warsaw" value={values.city} onChangeText={(value) => setShared('city', value)} />
-    <Row>{cities.map((city) => <Text key={city} style={[styles.linkText, { flex: 1, textAlign: 'center', paddingVertical: 6 }]} onPress={() => setShared('city', city)}>{city}</Text>)}</Row>
-    <Row>
-      <DateTimeField mode="date" label={flat ? 'Check-in' : 'Pick-up'} value={values.start} onChange={(value) => setDate('start', value)} minimumDate={today} />
-      <DateTimeField mode="date" label={flat ? 'Check-out' : 'Drop-off'} value={values.end} onChange={(value) => setDate('end', value)} minimumDate={endMinimum} />
-    </Row>
-    {!flat && <Row>
-      <DateTimeField mode="time" label="Pick-up time" value={carForm.pickupTime} onChange={(pickupTime) => { setError(''); setCarForm((previous) => ({ ...previous, pickupTime })); }} />
-      <DateTimeField mode="time" label="Drop-off time" value={carForm.dropoffTime} onChange={(dropoffTime) => { setError(''); setCarForm((previous) => ({ ...previous, dropoffTime })); }} />
-    </Row>}
-    {flat && <Field label="Guests" value={flatForm.guests} onChangeText={(guests) => setFlatForm((previous) => ({ ...previous, guests }))} keyboardType="number-pad" />}
-    {error ? <ErrorText>{error}</ErrorText> : null}
-    <View style={{ marginTop: 14 }}><Button label={flat ? 'Search apartments' : 'Search cars'} onPress={search} /></View>
+    <Card>
+      <Field label={flat ? 'Destination' : 'Pick-up location'} placeholder="Warsaw" value={values.city} onChangeText={(value) => setShared('city', value)} icon={<Icon name="location" color={palette.muted} size={19} />} />
+      <Row>{cities.map((city) => <Chip key={city} label={city} selected={values.city.trim().toLowerCase() === city.toLowerCase()} onPress={() => setShared('city', city)} />)}</Row>
+      <Row>
+        <DateTimeField mode="date" label={flat ? 'Check-in' : 'Pick-up'} value={values.start} onChange={(value) => setDate('start', value)} minimumDate={today} />
+        <DateTimeField mode="date" label={flat ? 'Check-out' : 'Drop-off'} value={values.end} onChange={(value) => setDate('end', value)} minimumDate={endMinimum} />
+      </Row>
+      {!flat && <Row>
+        <DateTimeField mode="time" label="Pick-up time" value={carForm.pickupTime} onChange={(pickupTime) => { setError(''); setCarForm((previous) => ({ ...previous, pickupTime })); }} />
+        <DateTimeField mode="time" label="Drop-off time" value={carForm.dropoffTime} onChange={(dropoffTime) => { setError(''); setCarForm((previous) => ({ ...previous, dropoffTime })); }} />
+      </Row>}
+      {flat && <Field label="Guests" value={flatForm.guests} onChangeText={(guests) => setFlatForm((previous) => ({ ...previous, guests }))} keyboardType="number-pad" icon={<Icon name="guests" color={palette.muted} size={19} />} />}
+      {error ? <ErrorText>{error}</ErrorText> : null}
+      <View style={{ marginTop: 5 }}><Button icon="search" label={flat ? 'Search apartments' : 'Search cars'} onPress={search} /></View>
+    </Card>
     <Muted>Only {flat ? 'apartments' : 'cars'} available for your selected dates will appear.</Muted>
   </Screen>;
 }

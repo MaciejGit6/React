@@ -1,0 +1,16 @@
+export const palette = {
+  ink: '#233D32',
+  dark: '#294C3A',
+  accent: '#3E6A50',
+  muted: '#607066',
+  border: '#D5DBD1',
+  grey: '#E8ECE4',
+  background: '#F5F4ED',
+  white: '#FFFFFF',
+  success: '#285C3D',
+  successBg: '#DCEBDE',
+  warning: '#80551C',
+  warningBg: '#F5E9CE',
+  danger: '#963D33',
+  dangerBg: '#F5E4E0',
+};

@@ -2,7 +2,7 @@ import DateTimePicker from '@expo/ui/community/datetime-picker';
 import { useState } from 'react';
 import { Keyboard, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { dateString, parseDate, shortDate } from './dates';
-import { Button, CalendarIcon, Field, palette, styles } from './ui';
+import { Button, CalendarIcon, Field, Icon, palette, styles } from './ui';
 
 type PickerFieldProps = {
   label: string;
@@ -68,12 +68,7 @@ export function DateTimeField({ label, value, onChange, mode, minimumDate }: Pic
           {mode === 'date' ? shortDate(value) : value}
         </Text>
         <View pointerEvents="none" style={pickerStyles.icon}>
-          {mode === 'date' ? <CalendarIcon /> : (
-            <View style={pickerStyles.clock}>
-              <View style={pickerStyles.hourHand} />
-              <View style={pickerStyles.minuteHand} />
-            </View>
-          )}
+          {mode === 'date' ? <CalendarIcon /> : <Icon name="clock" color={palette.muted} size={19} />}
         </View>
       </Pressable>
 
@@ -122,10 +117,7 @@ export function DateTimeField({ label, value, onChange, mode, minimumDate }: Pic
 const pickerStyles = StyleSheet.create({
   value: { flex: 1, minWidth: 0, fontSize: 15, paddingVertical: 12, paddingLeft: 12, color: palette.ink },
   pressed: { opacity: 0.65 },
-  icon: { justifyContent: 'center', alignItems: 'center' },
-  clock: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: palette.ink, marginRight: 12 },
-  hourHand: { position: 'absolute', width: 1.5, height: 5, left: 6, top: 2, backgroundColor: palette.ink },
-  minuteHand: { position: 'absolute', width: 4, height: 1.5, left: 6, top: 6, backgroundColor: palette.ink },
+  icon: { justifyContent: 'center', alignItems: 'center', marginRight: 10 },
   modalBackdrop: { flex: 1, backgroundColor: '#0006', padding: 18, alignItems: 'center', justifyContent: 'center' },
-  modal: { width: '100%', maxWidth: 380, borderRadius: 12, padding: 16, gap: 12, backgroundColor: '#fff' },
+  modal: { width: '100%', maxWidth: 380, borderRadius: 12, padding: 16, gap: 12, backgroundColor: palette.white },
 });

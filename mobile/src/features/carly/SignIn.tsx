@@ -4,7 +4,7 @@ import { Text } from 'react-native';
 import { demoMode } from './catalog';
 import { demoCredentials, errorMessage, signIn } from './bookings';
 import { useCarly } from './session';
-import { Button, Card, ErrorText, Field, Muted, Screen, TextLink, Title, styles } from './ui';
+import { Button, Card, ErrorText, Field, Muted, Screen, TextLink, Title, Wordmark, styles } from './ui';
 
 export function SignIn({ returnTo = 'reservations', inline = false }: { returnTo?: 'car' | 'flat' | 'reservations'; inline?: boolean }) {
   const { setAuthSession, draft } = useCarly();
@@ -30,6 +30,7 @@ export function SignIn({ returnTo = 'reservations', inline = false }: { returnTo
     } finally { submitting.current = false; setBusy(false); }
   }
   return <Screen>
+    <Wordmark />
     <Title>Sign in</Title>
     <Muted>{destination === '/reservations' ? 'Sign in to view your reservations.' : 'Sign in to continue your reservation.'}</Muted>
     <TextLink label="‹  Back" onPress={() => router.dismissTo(destination === '/reservations' ? '/' : destination)} />

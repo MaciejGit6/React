@@ -1,4 +1,5 @@
-import { nights, rentalDays } from './dates';
+import { dateString, nights, rentalDays } from './dates';
+import { isCarBooked, isFlatBooked } from './demoStore';
 import type { CarOffer, CarSearch, Flat, FlatSearch, Page } from './types';
 
 const locations: Record<string, { lat: number; lng: number }> = {
@@ -36,7 +37,7 @@ const flats: Omit<Flat, 'totalNights' | 'totalPrice' | 'distanceKm'>[] = [
 ];
 
 export const demoMode = !process.env.EXPO_PUBLIC_API_URL?.trim();
-const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
+export const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
@@ -77,7 +78,8 @@ function carOffers(params: CarSearch): CarOffer[] {
   const text = params.q?.toLowerCase().trim() ?? '';
   const items = cars.filter((car) => sameCity(car.city, params.city)
     && (!text || `${car.name} ${car.brand} ${car.model}`.toLowerCase().includes(text))
-    && (!params.brand || car.brand === params.brand) && (!params.seats || car.seats >= params.seats))
+    && (!params.brand || car.brand === params.brand) && (!params.seats || car.seats >= params.seats)
+    && !isCarBooked(car.id, params.startDateTime, params.endDateTime))
     .map((car) => ({ ...withDistance(car, params), totalDays, totalPrice: car.dailyPrice * totalDays }))
     .filter((car) => params.radiusKm === undefined || (car.distanceKm !== undefined && car.distanceKm <= params.radiusKm));
   return items.sort((a, b) => {
@@ -90,9 +92,10 @@ function carOffers(params: CarSearch): CarOffer[] {
 
 function flatOffers(params: FlatSearch): Flat[] {
   const totalNights = nights(params.startDate, params.endDate);
-  if (!Number.isFinite(totalNights) || totalNights < 1) return [];
+  if (!Number.isFinite(totalNights) || totalNights < 1 || params.startDate < dateString(new Date())) return [];
   return flats.filter((flat) => sameCity(flat.city, params.city) && flat.maxGuests >= params.guests
-    && (!params.rooms || flat.rooms >= params.rooms))
+    && (!params.rooms || flat.rooms >= params.rooms)
+    && !isFlatBooked(flat.id, params.startDate, params.endDate))
     .map((flat) => ({ ...withDistance(flat, params), totalNights, totalPrice: flat.pricePerNight * totalNights }))
     .filter((flat) => params.radiusKm === undefined || (flat.distanceKm !== undefined && flat.distanceKm <= params.radiusKm))
     .sort((a, b) => params.sort === 'pricePerNight,desc' ? b.pricePerNight - a.pricePerNight : a.pricePerNight - b.pricePerNight);

@@ -49,7 +49,7 @@ function Empty({ flat, clear }: { flat?: boolean; clear: () => void }) {
     <Button label="Clear filters" secondary onPress={clear} /></Card>;
 }
 export function CarsResults() {
-  const { carSearch, setCarSearch, setDraft } = useCarly();
+  const { carSearch, setCarSearch, setDraft, bookingRevision } = useCarly();
   const [q, setQ] = useState(carSearch?.q ?? '');
   const [brand, setBrand] = useState(carSearch?.brand);
   const [seats, setSeats] = useState(carSearch?.seats);
@@ -59,7 +59,7 @@ export function CarsResults() {
   const coords = carSearch ? cityCoordinates(carSearch.city) : undefined;
   const params = carSearch ? { ...carSearch, q, brand, seats, lat: coords && radius ? coords.lat : undefined, lng: coords && radius ? coords.lng : undefined, radiusKm: coords ? radius : undefined, sort: sort === 'distanceKm,asc' && !radius ? 'name,asc' as const : sort, page: pageNumber } : null;
   const result = useOffers<CarOffer>(params ? (signal) => searchCars(params, signal) : null,
-    [carSearch, q, brand, seats, radius, sort, pageNumber]);
+    [carSearch, q, brand, seats, radius, sort, pageNumber, bookingRevision]);
   if (!carSearch || !params) return <Screen><Title>Find your car</Title><Button label="Start a search" onPress={() => router.dismissTo('/')} /></Screen>;
   function choose(car: CarOffer) {
     if (!params) return;
@@ -95,13 +95,13 @@ export function CarsResults() {
 }
 
 export function FlatsResults() {
-  const { flatSearch, setFlatSearch, setDraft } = useCarly();
+  const { flatSearch, setFlatSearch, setDraft, bookingRevision } = useCarly();
   const [name, setName] = useState('');
   const [rooms, setRooms] = useState(flatSearch?.rooms);
   const [sort, setSort] = useState(flatSearch?.sort ?? 'pricePerNight,asc');
   const [pageNumber, setPageNumber] = useState(0);
   const params = flatSearch ? { ...flatSearch, rooms, sort, page: pageNumber } : null;
-  const result = useOffers<Flat>(params ? (signal) => searchFlats(params, signal) : null, [flatSearch, rooms, sort, pageNumber]);
+  const result = useOffers<Flat>(params ? (signal) => searchFlats(params, signal) : null, [flatSearch, rooms, sort, pageNumber, bookingRevision]);
   if (!flatSearch || !params) return <Screen><Title>Find your apartment</Title><Button label="Start a search" onPress={() => router.dismissTo('/apartments')} /></Screen>;
   function choose(flat: Flat) {
     if (!params) return;

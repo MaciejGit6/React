@@ -1,17 +1,43 @@
 import { router } from 'expo-router';
+import { useRef, useState } from 'react';
 import { Text } from 'react-native';
+import { bookingType, createBooking, errorMessage, isUnauthorized } from './bookings';
 import { formatDateTime, money, shortDate } from './dates';
 import { useCarly } from './session';
-import { Button, Card, Muted, Screen, TextLink, Title, styles } from './ui';
+import { Button, Card, ErrorText, Muted, Screen, TextLink, Title, styles } from './ui';
 
 export function BookingSummary({ flat = false }: { flat?: boolean }) {
-  const { draft } = useCarly();
+  const { draft, setDraft, authSession, clearAuth, setLastBooking, markBookingsChanged } = useCarly();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
   const home = flat ? '/apartments' : '/';
+  const returnTo = flat ? 'flat' : 'car';
   if (!draft || draft.type !== (flat ? 'FLAT' : 'CAR')) return <Screen><Title>Booking summary</Title><Button label="Search offers" onPress={() => router.dismissTo(home)} /></Screen>;
+  function login() {
+    router.push({ pathname: '/sign-in', params: { returnTo } });
+  }
+  async function confirm() {
+    if (submitting.current || !draft) return;
+    if (!authSession) { login(); return; }
+    if (Date.parse(authSession.expiresAt) <= Date.now()) { clearAuth(); login(); return; }
+    submitting.current = true;
+    setBusy(true); setError('');
+    try {
+      const booking = await createBooking(authSession, draft);
+      setLastBooking(booking);
+      markBookingsChanged();
+      setDraft((current) => current === draft ? null : current);
+      router.replace({ pathname: '/booking-result', params: { type: bookingType(booking), id: booking.id } });
+    } catch (failure) {
+      if (isUnauthorized(failure)) { clearAuth(); login(); }
+      else setError(errorMessage(failure));
+    } finally { submitting.current = false; setBusy(false); }
+  }
   return <Screen>
     <Title>Booking summary</Title>
     <Muted>Review your {flat ? 'apartment' : 'car'} and dates.</Muted>
-    <TextLink label="‹  Back to details" onPress={() => router.dismissTo(flat ? '/apartments/details' : '/cars/details')} />
+    <TextLink label="‹  Back to details" onPress={() => { if (!busy) router.dismissTo(flat ? '/apartments/details' : '/cars/details'); }} />
     <Card>
       <Text style={styles.subtitle}>{draft.offer.name}</Text>
       <Muted>{draft.offer.address}</Muted>
@@ -21,7 +47,9 @@ export function BookingSummary({ flat = false }: { flat?: boolean }) {
       <Muted>{draft.type === 'CAR' ? draft.offer.totalDays + ' days' : draft.offer.totalNights + ' nights • ' + draft.search.guests + ' guests'}</Muted>
       <Text style={styles.strong}>Total: {money(draft.offer.totalPrice)}</Text>
     </Card>
-    <Muted>Sign-in and booking confirmation will be available in the next implementation step.</Muted>
-    <Button label="Confirm reservation" disabled onPress={() => {}} />
+    {authSession ? <Card><Muted>Reserved for</Muted><Text style={styles.body}>{authSession.user.firstName} {authSession.user.lastName}</Text><Muted>{authSession.user.email}</Muted></Card>
+      : <Muted>Sign in to confirm your reservation.</Muted>}
+    {error ? <ErrorText>{error}</ErrorText> : null}
+    <Button label={busy ? 'Confirming…' : 'Confirm reservation'} disabled={busy} onPress={confirm} />
   </Screen>;
 }

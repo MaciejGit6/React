@@ -87,3 +87,47 @@ export type UserSummary = {
 };
 
 export type Session = { token: string; expiresAt: string; user: UserSummary };
+
+export type Customer = { firstName: string; lastName: string; email: string; phone?: string };
+type BookingBase = {
+  id: string;
+  itemName: string;
+  city: string;
+  address: string;
+  currency: 'EUR';
+  userId: string;
+  customer: Customer;
+  createdAt: string;
+  cancelledAt?: string;
+  cancelledBy?: string;
+};
+export type CarBooking = BookingBase & {
+  type: 'CAR';
+  carId: string;
+  startDateTime: string;
+  endDateTime: string;
+  totalDays: number;
+  dailyPrice: number;
+  totalPrice: number;
+  status: 'CONFIRMED' | 'CANCELLED';
+  sourceSystem: 'CARLY' | 'PARKLY';
+  externalCustomerId?: string;
+};
+export type FlatBookingLocal = BookingBase & {
+  type: 'FLAT';
+  flatId: string;
+  externalBookingId?: string;
+  startDate: string;
+  endDate: string;
+  guestsCount: number;
+  totalNights: number;
+  totalPrice?: number;
+  status: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'FAILED';
+  statusVerified: boolean;
+  sourceSystem: 'CARLY';
+  provider: 'FLATLY';
+};
+export type MyBooking = CarBooking | FlatBookingLocal;
+export type BookingType = 'car' | 'flat';
+export type Draft = { type: 'CAR'; offer: CarOffer; search: CarSearch }
+  | { type: 'FLAT'; offer: Flat; search: FlatSearch };

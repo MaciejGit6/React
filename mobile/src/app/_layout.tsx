@@ -13,7 +13,7 @@ const tabs = [
 export default function RootLayout() {
   const pathname = usePathname();
   const active = pathname.startsWith('/apartments') ? '/apartments'
-    : pathname.startsWith('/reservations') || pathname.startsWith('/sign-in') ? '/reservations' : '/';
+    : pathname.startsWith('/reservations') || pathname.startsWith('/sign-in') || pathname === '/booking-result' ? '/reservations' : '/';
   return (
     <CarlyProvider>
       <SafeAreaView style={styles.root} edges={['top', 'left', 'right', 'bottom']}>

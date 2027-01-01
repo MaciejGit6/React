@@ -1,2 +1,6 @@
 import { SearchForm } from '@/features/carly/SearchForm';
-export default function Home() { return <SearchForm />; }
+import { SwipeTabs } from '@/features/carly/SwipeTabs';
+
+export default function Home() {
+  return <SwipeTabs path="/"><SearchForm /></SwipeTabs>;
+}

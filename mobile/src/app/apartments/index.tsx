@@ -1,2 +1,6 @@
 import { SearchForm } from '@/features/carly/SearchForm';
-export default function Apartments() { return <SearchForm flat />; }
+import { SwipeTabs } from '@/features/carly/SwipeTabs';
+
+export default function Apartments() {
+  return <SwipeTabs path="/apartments"><SearchForm flat /></SwipeTabs>;
+}
